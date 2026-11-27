@@ -20,7 +20,12 @@ def run(store: Callable[[str, int], None]) -> Measurement:
     ):
         create_schema(conn)
         movements: list[Movement] = [
-            Movement(sku=f"SKU-{i % 10}", kind=MovementType.IN, quantity=3)
+            Movement(
+                sku=f"SKU-{i % 10}",
+                warehouse=f"WH-{i % 10}",
+                kind=MovementType.IN,
+                quantity=3,
+            )
             for i in range(TOP_MOVEMENTS)
         ]
 
