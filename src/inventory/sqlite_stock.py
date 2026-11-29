@@ -20,6 +20,14 @@ CREATE_TABLE = """CREATE TABLE IF NOT EXISTS stock (
                           """
 
 
+class SqliteStockRepository:
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        self._connection = connection
+
+    def apply(self, movement: Movement) -> int:
+        return 0
+
+
 def create_schema(connection: sqlite3.Connection) -> None:
     connection.execute(CREATE_TABLE)
     connection.commit()

@@ -7,7 +7,12 @@ import pytest
 from data_builder import a_movement
 
 from inventory.movement import MovementType
-from inventory.sqlite_stock import apply_movement, create_schema, stock_of
+from inventory.sqlite_stock import (
+    SqliteStockRepository,
+    apply_movement,
+    create_schema,
+    stock_of,
+)
 
 INSERT_STOCK = "INSERT INTO stock (sku, warehouse, quantity) VALUES (?, ?, ?)"
 
@@ -19,6 +24,11 @@ def connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
     ) as connection:
         create_schema(connection)
         yield connection
+
+
+@pytest.fixture
+def repository(connection: sqlite3.Connection) -> SqliteStockRepository:
+    return SqliteStockRepository(connection)
 
 
 def test_database_rejects_negative_stock(connection: sqlite3.Connection) -> None:
