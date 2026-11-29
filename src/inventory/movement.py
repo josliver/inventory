@@ -20,7 +20,7 @@ class Movement:
             raise ValueError("Invalid sku: must not be empty or blank")
 
         if not self.warehouse.strip():
-            raise ValueError("warehouse")
+            raise ValueError("Invalid Warehouse: must not be empty or blank")
 
         if self.quantity <= 0:
             raise ValueError(f"Invalid quantity: must be positive, got {self.quantity}")
