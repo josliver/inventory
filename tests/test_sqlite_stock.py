@@ -5,8 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from inventory.repository import StockRepository
-from inventory.sqlite_stock import SqliteStockRepository, create_schema
+from inventory.sqlite_stock import create_schema
 
 INSERT_STOCK = "INSERT INTO stock (sku, warehouse, quantity) VALUES (?, ?, ?)"
 
@@ -18,11 +17,6 @@ def connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
     ) as connection:
         create_schema(connection)
         yield connection
-
-
-@pytest.fixture
-def repository(connection: sqlite3.Connection) -> StockRepository:
-    return SqliteStockRepository(connection)
 
 
 def test_database_rejects_negative_stock(connection: sqlite3.Connection) -> None:
