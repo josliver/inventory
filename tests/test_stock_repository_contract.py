@@ -38,7 +38,7 @@ def test_inbound_to_new_product_creates_stock(
     assert repository.stock_of("KB-01", "SCL") == 5
 
 
-def test_inbound_movements_accumulate(repository: SqliteStockRepository) -> None:
+def test_inbound_movements_accumulate(repository: StockRepository) -> None:
     repository.apply(
         a_movement(sku="KB-01", warehouse="SCL", kind=MovementType.IN, quantity=5),
     )
@@ -49,7 +49,7 @@ def test_inbound_movements_accumulate(repository: SqliteStockRepository) -> None
     assert repository.stock_of("KB-01", "SCL") == 7
 
 
-def test_outbound_equal_to_stock_leaves_zero(repository: SqliteStockRepository) -> None:
+def test_outbound_equal_to_stock_leaves_zero(repository: StockRepository) -> None:
     repository.apply(
         a_movement(sku="KB-01", warehouse="SCL", kind=MovementType.IN, quantity=5),
     )
@@ -63,7 +63,7 @@ def test_outbound_equal_to_stock_leaves_zero(repository: SqliteStockRepository) 
 
 
 def test_outbound_over_stock_is_rejected_without_changes(
-    repository: SqliteStockRepository,
+    repository: StockRepository,
 ) -> None:
     repository.apply(
         a_movement(sku="KB-01", warehouse="SCL", kind=MovementType.IN, quantity=5),
@@ -78,18 +78,17 @@ def test_outbound_over_stock_is_rejected_without_changes(
 
 
 def test_outbound_to_unknown_stock_is_rejected(
-    repository: SqliteStockRepository,
+    repository: StockRepository,
 ) -> None:
     applied = repository.apply(
         a_movement(sku="KB-01", warehouse="SCL", kind=MovementType.OUT, quantity=1),
     )
 
     assert applied is False
-    # assert connection.execute("SELECT count(*) FROM stock").fetchone() == (0,)
     assert repository.stock_of("KB-01", "SCL") == 0
 
 
-def test_warehouses_have_independent_stock(repository: SqliteStockRepository) -> None:
+def test_warehouses_have_independent_stock(repository: StockRepository) -> None:
     repository.apply(
         a_movement(sku="KB-01", warehouse="SCL", kind=MovementType.IN, quantity=5),
     )
@@ -102,5 +101,5 @@ def test_warehouses_have_independent_stock(repository: SqliteStockRepository) ->
     assert repository.stock_of("KB-01", "SCL") == 5
 
 
-def test_stock_of_is_zero(repository: SqliteStockRepository) -> None:
+def test_stock_of_is_zero(repository: StockRepository) -> None:
     assert repository.stock_of("SKU-01", "SCL") == 0

@@ -6,7 +6,7 @@ from inventory.movement import Movement, MovementType
 UPSERT_INBOUND = """INSERT INTO stock(sku, warehouse, quantity) VALUES (:sku, :warehouse, :delta)
                               ON CONFLICT(sku, warehouse) DO UPDATE SET quantity = quantity + excluded.quantity
                            """
-UPDATE_OUTBOUND = """UPDATE stock SET quantity = quantity + :delta 
+UPDATE_OUTBOUND = """UPDATE stock SET quantity = quantity + :delta
                            WHERE sku = :sku AND warehouse = :warehouse AND (quantity + :delta) >= 0
                            """
 
