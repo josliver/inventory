@@ -7,6 +7,7 @@ import pytest
 from data_builder import a_movement
 
 from inventory.movement import MovementType
+from inventory.repository import StockRepository
 from inventory.sqlite_stock import SqliteStockRepository, create_schema
 
 INSERT_STOCK = "INSERT INTO stock (sku, warehouse, quantity) VALUES (?, ?, ?)"
@@ -22,7 +23,7 @@ def connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
 
 
 @pytest.fixture
-def repository(connection: sqlite3.Connection) -> SqliteStockRepository:
+def repository(connection: sqlite3.Connection) -> StockRepository:
     return SqliteStockRepository(connection)
 
 
