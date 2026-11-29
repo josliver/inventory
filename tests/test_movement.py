@@ -81,5 +81,7 @@ def test_movement_has_warehouse() -> None:
 
 @pytest.mark.parametrize("warehouse", ["", "   "])
 def test_blank_warehouse_is_rejected(warehouse: str) -> None:
-    with pytest.raises(ValueError, match="warehouse"):
+    with pytest.raises(
+        ValueError, match="Invalid Warehouse: must not be empty or blank"
+    ):
         Movement(sku="KB-01", warehouse=warehouse, kind=MovementType.IN, quantity=1)

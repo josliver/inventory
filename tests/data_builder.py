@@ -8,7 +8,4 @@ def a_movement(
     kind: MovementType = MovementType.IN,
     quantity: int = 5,
 ) -> Movement:
-    """
-    Patrón Test Data Builder
-    """
     return Movement(sku=sku, warehouse=warehouse, kind=kind, quantity=quantity)
