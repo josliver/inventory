@@ -4,8 +4,7 @@ from typing import assert_never
 from inventory.movement import Movement, MovementType
 
 UPSERT_INBOUND = """INSERT INTO stock(sku, warehouse, quantity) VALUES (:sku, :warehouse, :delta)
-                              ON CONFLICT(sku, warehouse) DO 
-                              UPDATE SET quantity = quantity + excluded.quantity 
+                              ON CONFLICT(sku, warehouse) DO UPDATE SET quantity = quantity + excluded.quantity
                            """
 UPDATE_OUTBOUND = """UPDATE stock SET quantity = quantity + :delta 
                            WHERE sku = :sku AND warehouse = :warehouse AND (quantity + :delta) >= 0
@@ -45,7 +44,7 @@ class SqliteStockRepository:
 
     def stock_of(self, sku: str, warehouse: str) -> int:
         cursor = self._connection.execute(
-            "SELECT quantity FROM stock WHERE sku = ? and warehouse = ?",
+            "SELECT quantity FROM stock WHERE sku = ? AND warehouse = ?",
             (sku, warehouse),
         )
         row = cursor.fetchone()
