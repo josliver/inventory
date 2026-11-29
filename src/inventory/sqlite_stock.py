@@ -24,39 +24,35 @@ class SqliteStockRepository:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
 
-    def apply(self, movement: Movement) -> int:
-        return 0
+    def apply(self, movement: Movement) -> bool:
+        args = {
+            "sku": movement.sku,
+            "warehouse": movement.warehouse,
+            "delta": movement.delta,
+        }
+        match movement.kind:
+            case MovementType.IN:
+                sql_sentence = UPSERT_INBOUND
+            case MovementType.OUT:
+                sql_sentence = UPDATE_OUTBOUND
+            case _:
+                assert_never(movement.kind)
+
+        cursor = self._connection.execute(sql_sentence, args)
+        self._connection.commit()
+
+        return cursor.rowcount == 1
+
+    def stock_of(self, sku: str, warehouse: str) -> int:
+        cursor = self._connection.execute(
+            "SELECT quantity FROM stock WHERE sku = ? and warehouse = ?",
+            (sku, warehouse),
+        )
+        row = cursor.fetchone()
+
+        return row[0] if row else 0
 
 
 def create_schema(connection: sqlite3.Connection) -> None:
     connection.execute(CREATE_TABLE)
     connection.commit()
-
-
-def stock_of(connection: sqlite3.Connection, sku: str, warehouse: str) -> int:
-    cursor = connection.execute(
-        "SELECT quantity FROM stock WHERE sku = ? and warehouse = ?", (sku, warehouse)
-    )
-    row = cursor.fetchone()
-
-    return row[0] if row else 0
-
-
-def apply_movement(connection: sqlite3.Connection, movement: Movement) -> bool:
-    args = {
-        "sku": movement.sku,
-        "warehouse": movement.warehouse,
-        "delta": movement.delta,
-    }
-    match movement.kind:
-        case MovementType.IN:
-            sql_sentence = UPSERT_INBOUND
-        case MovementType.OUT:
-            sql_sentence = UPDATE_OUTBOUND
-        case _:
-            assert_never(movement.kind)
-
-    cursor = connection.execute(sql_sentence, args)
-    connection.commit()
-
-    return cursor.rowcount == 1
