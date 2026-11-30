@@ -38,3 +38,12 @@ def test_same_sku_and_warehouse_twice_is_rejected(
 
     with pytest.raises(sqlite3.IntegrityError):
         connection.execute(INSERT_STOCK, ("KB-01", "SCL", 3))
+
+
+def test_schema_enables_wal_mode(connection: sqlite3.Connection) -> None:
+    assert connection.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+
+
+def test_not_wal_journal_mode(connection: sqlite3.Connection) -> None:
+    with pytest.raises(sqlite3.DatabaseError, match="PRAGMA could not set WAL mode"):
+        create_schema(connection=connection, journal_mode="DELETE")
