@@ -52,6 +52,20 @@ class SqliteStockRepository:
         return row[0] if row else 0
 
 
-def create_schema(connection: sqlite3.Connection) -> None:
+def create_schema(connection: sqlite3.Connection, journal_mode: str = "WAL") -> None:
+
+    autocommit = connection.autocommit
+    try:
+        connection.autocommit = True
+        cursor = connection.execute(f"PRAGMA journal_mode={journal_mode}")
+
+        (journal,) = cursor.fetchone()
+
+        if str.lower(journal) != "wal":
+            raise sqlite3.DatabaseError("PRAGMA could not set WAL mode")
+
+    finally:
+        connection.autocommit = autocommit
+
     connection.execute(CREATE_TABLE)
     connection.commit()
