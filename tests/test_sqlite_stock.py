@@ -44,6 +44,17 @@ def test_schema_enables_wal_mode(connection: sqlite3.Connection) -> None:
     assert connection.execute("PRAGMA journal_mode").fetchone() == ("wal",)
 
 
-def test_not_wal_journal_mode(connection: sqlite3.Connection) -> None:
-    with pytest.raises(sqlite3.DatabaseError, match="PRAGMA could not set WAL mode"):
-        create_schema(connection=connection, journal_mode="DELETE")
+def test_schema_fails_when_wal_cannot_be_enabled() -> None:
+    with (
+        closing(sqlite3.connect(":memory:", autocommit=False)) as connection,
+        pytest.raises(sqlite3.DatabaseError, match="PRAGMA could not set WAL mode"),
+    ):
+        create_schema(connection=connection)
+
+
+def test_failed_wal_restores_autocommit() -> None:
+    with closing(sqlite3.connect(":memory:", autocommit=False)) as connection:
+        with pytest.raises(sqlite3.DatabaseError):
+            create_schema(connection)
+
+        assert connection.autocommit is False
