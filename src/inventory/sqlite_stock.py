@@ -1,4 +1,5 @@
 import sqlite3
+from pathlib import Path
 from typing import assert_never
 
 from inventory.movement import Movement, MovementType
@@ -50,6 +51,19 @@ class SqliteStockRepository:
         row = cursor.fetchone()
 
         return row[0] if row else 0
+
+
+def open_connection(path: Path, *, autocommit: bool = False) -> sqlite3.Connection:
+    """Valor	Cuándo hace fsync	Qué pasa si se corta la luz
+    FULL (2, el valor por defecto)	En cada commit	No se pierde nada confirmado
+    NORMAL (1)	En WAL: solo en los checkpoints, no en cada commit	La base no se corrompe, pero puede perder los últimos commits
+    OFF (0)	Nunca	Puede corromperse. No se usa"""
+
+    connection = sqlite3.connect(path, autocommit=True)
+    connection.execute("PRAGMA synchronous=NORMAL")
+    connection.autocommit = autocommit
+
+    return connection
 
 
 def _enable_wal(connection: sqlite3.Connection) -> None:

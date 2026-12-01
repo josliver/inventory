@@ -7,7 +7,7 @@ import pytest
 from data_builder import a_movement
 
 from inventory.movement import MovementType
-from inventory.sqlite_stock import SqliteStockRepository, create_schema
+from inventory.sqlite_stock import SqliteStockRepository, create_schema, open_connection
 
 INSERT_STOCK = "INSERT INTO stock (sku, warehouse, quantity) VALUES (?, ?, ?)"
 
@@ -15,7 +15,7 @@ INSERT_STOCK = "INSERT INTO stock (sku, warehouse, quantity) VALUES (?, ?, ?)"
 @pytest.fixture
 def connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
     with closing(
-        sqlite3.connect(tmp_path / "stock.db", autocommit=False)
+        open_connection(tmp_path / "stock.db", autocommit=False)
     ) as connection:
         create_schema(connection)
         yield connection
@@ -84,3 +84,9 @@ def test_open_reader_does_not_block_writer(
         assert reader.stock_of("KB-01", "SCL") == 5
         reader_connection.rollback()
         assert reader.stock_of("KB-01", "SCL") == 3
+
+
+def test_open_connection_configures_each_connection(tmp_path: Path) -> None:
+    with closing(open_connection(tmp_path / "stock.db")) as connection:
+        assert connection.execute("PRAGMA synchronous").fetchone() == (1,)
+        assert connection.autocommit is False
