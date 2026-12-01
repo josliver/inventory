@@ -1,4 +1,3 @@
-import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
@@ -9,7 +8,7 @@ from data_builder import a_movement
 from inventory.in_memory_stock import InMemoryStockRepository
 from inventory.movement import MovementType
 from inventory.repository import StockRepository
-from inventory.sqlite_stock import SqliteStockRepository, create_schema
+from inventory.sqlite_stock import SqliteStockRepository, create_schema, open_connection
 
 
 @pytest.fixture(params=["sqlite", "in_memory"])
@@ -21,7 +20,7 @@ def repository(
         return
 
     with closing(
-        sqlite3.connect(tmp_path / "stock.db", autocommit=False)
+        open_connection(tmp_path / "stock.db", autocommit=False)
     ) as connection:
         create_schema(connection)
         yield SqliteStockRepository(connection)
