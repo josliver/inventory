@@ -4,8 +4,10 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
+from data_builder import a_movement
 
-from inventory.sqlite_stock import create_schema
+from inventory.movement import MovementType
+from inventory.sqlite_stock import SqliteStockRepository, create_schema
 
 INSERT_STOCK = "INSERT INTO stock (sku, warehouse, quantity) VALUES (?, ?, ?)"
 
@@ -58,3 +60,27 @@ def test_failed_wal_restores_autocommit() -> None:
             create_schema(connection)
 
         assert connection.autocommit is False
+
+
+def test_open_reader_does_not_block_writer(
+    connection: sqlite3.Connection, tmp_path: Path
+) -> None:
+    writer = SqliteStockRepository(connection)
+    writer.apply(
+        a_movement(sku="KB-01", warehouse="SCL", kind=MovementType.IN, quantity=5)
+    )
+
+    with closing(
+        sqlite3.connect(tmp_path / "stock.db", autocommit=False, timeout=0)
+    ) as reader_connection:
+        reader = SqliteStockRepository(reader_connection)
+        assert reader.stock_of("KB-01", "SCL") == 5
+
+        applied = writer.apply(
+            a_movement(sku="KB-01", warehouse="SCL", kind=MovementType.OUT, quantity=2)
+        )
+
+        assert applied is True
+        assert reader.stock_of("KB-01", "SCL") == 5
+        reader_connection.rollback()
+        assert reader.stock_of("KB-01", "SCL") == 3
