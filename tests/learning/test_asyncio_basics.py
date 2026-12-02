@@ -23,3 +23,31 @@ def test_calling_a_coroutine_function_does_not_run_it() -> None:
 
     asyncio.run(coroutine)
     assert calls == ["called"]
+
+
+async def step_twice(label: str, events: list[str]) -> None:
+    for i in range(2):
+        events.append(f"{label}{i + 1}")
+        await asyncio.sleep(0.1)
+
+
+async def test_awaiting_coroutines_one_by_one_runs_them_in_sequence() -> None:
+    events: list[str] = []
+
+    await step_twice("A", events)
+    await step_twice("B", events)
+
+    assert events == ["A1", "A2", "B1", "B2"]
+
+
+async def test_tasks_interleave_at_each_await() -> None:
+    events: list[str] = []
+
+    first = asyncio.create_task(step_twice("A", events))
+    second = asyncio.create_task(step_twice("B", events))
+    assert events == []
+
+    await first
+    await second
+
+    assert events == ["A1", "B1", "A2", "B2"]
