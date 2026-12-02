@@ -17,7 +17,7 @@ class Measurement:
 
 def measure(
     movements: Iterable[Movement],
-    record: Callable[[Movement], None],
+    record: Callable[[Movement], object],
     *,
     clock: Callable[[], float] = time.perf_counter,
 ) -> Measurement:
