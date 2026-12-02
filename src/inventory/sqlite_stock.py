@@ -54,10 +54,7 @@ class SqliteStockRepository:
 
 
 def open_connection(path: Path, *, autocommit: bool = False) -> sqlite3.Connection:
-    """Valor	Cuándo hace fsync	Qué pasa si se corta la luz
-    FULL (2, el valor por defecto)	En cada commit	No se pierde nada confirmado
-    NORMAL (1)	En WAL: solo en los checkpoints, no en cada commit	La base no se corrompe, pero puede perder los últimos commits
-    OFF (0)	Nunca	Puede corromperse. No se usa"""
+    """Open a connection to the SQLite database at the given path, with optional autocommit mode."""
 
     connection = sqlite3.connect(path, autocommit=True)
     connection.execute("PRAGMA synchronous=NORMAL")
