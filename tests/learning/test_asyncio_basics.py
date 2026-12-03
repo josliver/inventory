@@ -1,5 +1,7 @@
 import asyncio
 
+import pytest
+
 
 async def double_later(x: int) -> int:
     await asyncio.sleep(0.1)
@@ -51,3 +53,66 @@ async def test_tasks_interleave_at_each_await() -> None:
     await second
 
     assert events == ["A1", "B1", "A2", "B2"]
+
+
+async def test_task_group_waits_for_all_its_tasks() -> None:
+    events: list[str] = []
+
+    async with asyncio.TaskGroup() as group:
+        group.create_task(step_twice("A", events))
+        group.create_task(step_twice("B", events))
+
+    assert events == ["A1", "B1", "A2", "B2"]
+
+
+async def wait_forever(label: str, events: list[str]) -> None:
+    events.append(f"{label} started")
+    try:
+        # await asyncio.sleep(10)
+        await asyncio.Event().wait()  # Wait forever
+    except asyncio.CancelledError:
+        events.append(f"{label} cancelled")
+        raise
+
+
+async def fail(label: str, events: list[str]) -> None:
+    events.append(f"{label} started")
+    raise ValueError(f"{label} failed")
+
+
+async def test_a_failing_task_cancels_its_siblings() -> None:
+    events: list[str] = []
+
+    with pytest.raises(ExceptionGroup) as raised:
+        async with asyncio.TaskGroup() as group:
+            group.create_task(wait_forever("A", events))
+            group.create_task(fail("B", events))
+
+    assert raised.group_contains(ValueError, match="B failed")
+    assert events == ["A started", "B started", "A cancelled"]
+
+
+async def test_a_cancelled_task_ends_cancelled() -> None:
+    task = asyncio.create_task(wait_forever("A", []))
+    await asyncio.sleep(0)
+
+    task.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert task.cancelled()
+
+
+async def test_except_star_receives_every_error_from_the_group() -> None:
+    ex: list[str] = []
+
+    try:
+        async with asyncio.TaskGroup() as group:
+            group.create_task(fail("B", []))
+            group.create_task(fail("A", []))
+
+    except* ValueError as e:
+        ex.extend(str(err) for err in e.exceptions)
+
+    assert ex != []
+    assert sorted(ex) == ["A failed", "B failed"]
