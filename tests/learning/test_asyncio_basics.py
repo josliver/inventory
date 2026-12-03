@@ -1,10 +1,12 @@
 import asyncio
+import threading
+import time
 
 import pytest
 
 
 async def double_later(x: int) -> int:
-    await asyncio.sleep(0.1)
+    await asyncio.sleep(0)
     return x * 2
 
 
@@ -30,7 +32,7 @@ def test_calling_a_coroutine_function_does_not_run_it() -> None:
 async def step_twice(label: str, events: list[str]) -> None:
     for i in range(2):
         events.append(f"{label}{i + 1}")
-        await asyncio.sleep(0.1)
+        await asyncio.sleep(0)
 
 
 async def test_awaiting_coroutines_one_by_one_runs_them_in_sequence() -> None:
@@ -68,7 +70,6 @@ async def test_task_group_waits_for_all_its_tasks() -> None:
 async def wait_forever(label: str, events: list[str]) -> None:
     events.append(f"{label} started")
     try:
-        # await asyncio.sleep(10)
         await asyncio.Event().wait()  # Wait forever
     except asyncio.CancelledError:
         events.append(f"{label} cancelled")
@@ -104,7 +105,7 @@ async def test_a_cancelled_task_ends_cancelled() -> None:
 
 
 async def test_except_star_receives_every_error_from_the_group() -> None:
-    ex: list[str] = []
+    messages: list[str] = []
 
     try:
         async with asyncio.TaskGroup() as group:
@@ -112,7 +113,38 @@ async def test_except_star_receives_every_error_from_the_group() -> None:
             group.create_task(fail("A", []))
 
     except* ValueError as e:
-        ex.extend(str(err) for err in e.exceptions)
+        messages.extend(str(err) for err in e.exceptions)
 
-    assert ex != []
-    assert sorted(ex) == ["A failed", "B failed"]
+    assert sorted(messages) == ["A failed", "B failed"]
+
+
+async def blocking_step(label: str, events: list[str]) -> None:
+    events.append(f"{label} start")
+
+    time.sleep(0.01)  # noqa: ASYNC251 -- blocking on purpose: this test shows the frozen loop
+    events.append(f"{label} end")
+
+
+def wait_for_release(release: threading.Event) -> str:
+    result = release.wait(timeout=1)
+    return "released" if result else "time out"
+
+
+async def test_a_blocking_call_does_not_let_other_tasks_run() -> None:
+    events: list[str] = []
+
+    async with asyncio.TaskGroup() as group:
+        group.create_task(blocking_step("A", events))
+        group.create_task(blocking_step("B", events))
+
+    assert events == ["A start", "A end", "B start", "B end"]
+
+
+async def test_to_thread_runs_blocking_work_without_freezing_the_loop() -> None:
+    release = threading.Event()
+
+    work = asyncio.create_task(asyncio.to_thread(wait_for_release, release))
+    await asyncio.sleep(0)
+    release.set()
+
+    assert await work == "released"
