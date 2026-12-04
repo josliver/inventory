@@ -2,10 +2,44 @@ import sqlite3
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import assert_never
 
 import aiosqlite
 
-from inventory.sqlite_stock import CREATE_TABLE
+from inventory.movement import Movement, MovementType
+from inventory.sqlite_stock import CREATE_TABLE, UPDATE_OUTBOUND, UPSERT_INBOUND
+
+
+class AiosqliteStockRepository:
+    def __init__(self, connection: aiosqlite.Connection):
+        self._connection = connection
+
+    async def stock_of(self, sku: str, warehouse: str) -> int:
+        cursor = await self._connection.execute(
+            "SELECT quantity FROM stock WHERE sku = ? AND warehouse = ?",
+            (sku, warehouse),
+        )
+        row = await cursor.fetchone()
+        return 0 if not row else row[0]
+
+    async def apply(self, movement: Movement) -> bool:
+        args = {
+            "sku": movement.sku,
+            "warehouse": movement.warehouse,
+            "delta": movement.delta,
+        }
+        match movement.kind:
+            case MovementType.IN:
+                sql_sentence = UPSERT_INBOUND
+            case MovementType.OUT:
+                sql_sentence = UPDATE_OUTBOUND
+            case _:
+                assert_never(movement.kind)
+
+        cursor = await self._connection.execute(sql_sentence, args)
+        await self._connection.commit()
+
+        return cursor.rowcount == 1
 
 
 @asynccontextmanager
