@@ -7,7 +7,21 @@ from typing import assert_never
 import aiosqlite
 
 from inventory.movement import Movement, MovementType
-from inventory.sqlite_stock import CREATE_TABLE, UPDATE_OUTBOUND, UPSERT_INBOUND
+
+UPSERT_INBOUND = """INSERT INTO stock(sku, warehouse, quantity) VALUES (:sku, :warehouse, :delta)
+                              ON CONFLICT(sku, warehouse) DO UPDATE SET quantity = quantity + excluded.quantity
+                           """
+UPDATE_OUTBOUND = """UPDATE stock SET quantity = quantity + :delta
+                           WHERE sku = :sku AND warehouse = :warehouse AND (quantity + :delta) >= 0
+                           """
+
+CREATE_TABLE = """CREATE TABLE IF NOT EXISTS stock (
+                             sku       TEXT,
+                             warehouse TEXT,
+                             quantity INTEGER NOT NULL CHECK (quantity >= 0),
+                             PRIMARY KEY(sku, warehouse)
+                             );
+                          """
 
 
 class AiosqliteStockRepository:
@@ -47,7 +61,7 @@ async def open_connection(path: Path) -> AsyncGenerator[aiosqlite.Connection]:
     async with (
         aiosqlite.connect(
             path,
-            autocommit=sqlite3.LEGACY_TRANSACTION_CONTROL,  # LEGACY_TRANSACTION_CONTROL explains why we can use autocommit=True in create_schema() and still have a transaction in the tests
+            autocommit=sqlite3.LEGACY_TRANSACTION_CONTROL,  # LEGACY_TRANSACTION_CONTROL, PRAGMA tiene que correr fuera de la transacción, como LEGACY la transacción comienza antes un excute hasta que se hace commit o rollback, y PRAGMA no puede correr dentro de una transacción, por eso se usa LEGACY_TRANSACTION_CONTROL
         ) as connection
     ):
         await connection.execute("PRAGMA synchronous=NORMAL")

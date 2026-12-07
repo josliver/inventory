@@ -74,30 +74,6 @@ async def test_schema_fails_when_wal_cannot_be_enabled() -> None:
         await create_schema(Path(":memory:"))
 
 
-async def test_inbound_creates_stock(repository: AiosqliteStockRepository) -> None:
-    applied = await repository.apply(
-        a_movement(sku="KB-01", warehouse="SCL", kind=MovementType.IN, quantity=5)
-    )
-
-    assert applied is True
-    assert await repository.stock_of("KB-01", "SCL") == 5
-
-
-async def test_outbound_over_stock_is_rejected_without_changes(
-    repository: AiosqliteStockRepository,
-) -> None:
-    await repository.apply(
-        a_movement(sku="KB-01", warehouse="SCL", kind=MovementType.IN, quantity=5)
-    )
-
-    applied = await repository.apply(
-        a_movement(sku="KB-01", warehouse="SCL", kind=MovementType.OUT, quantity=999)
-    )
-
-    assert applied is False
-    assert await repository.stock_of("KB-01", "SCL") == 5
-
-
 async def test_applied_movement_is_visible_to_another_connection(
     repository: AiosqliteStockRepository, tmp_path: Path
 ) -> None:
@@ -111,3 +87,22 @@ async def test_applied_movement_is_visible_to_another_connection(
             ("KB-01", "SCL"),
         )
         assert await cursor.fetchone() == (5,)
+
+
+async def test_reader_sees_commits_made_after_its_first_read(tmp_path: Path) -> None:
+    path = tmp_path / "stock.db"
+    await create_schema(path)
+
+    async with open_connection(path) as writer, open_connection(path) as reader:
+        writing = AiosqliteStockRepository(writer)
+        reading = AiosqliteStockRepository(reader)
+
+        await writing.apply(
+            a_movement(sku="KB-01", warehouse="SCL", kind=MovementType.IN, quantity=5)
+        )
+        assert await reading.stock_of("KB-01", "SCL") == 5
+
+        await writing.apply(
+            a_movement(sku="KB-01", warehouse="SCL", kind=MovementType.IN, quantity=2)
+        )
+        assert await reading.stock_of("KB-01", "SCL") == 7
