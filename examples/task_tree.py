@@ -11,13 +11,13 @@ import asyncio
 import os
 
 
-async def printer() -> None:
-    while True:
-        name = ""
-        if (current := asyncio.current_task()) is not None:
-            name = current.get_name()
+async def panel() -> None:
+    name = ""
+    if (current := asyncio.current_task()) is not None:
+        name = current.get_name()
 
-        print("Hello from Printer ", name)
+    while True:
+        print("Hello from Printer", name)
         await asyncio.sleep(1)
 
 
@@ -39,7 +39,7 @@ async def main() -> None:
     main_event = asyncio.Event()
 
     async with asyncio.TaskGroup() as group:
-        group.create_task(printer(), name="Panel")
+        group.create_task(panel(), name="Panel")
         group.create_task(writer(main_event), name="Writer")
         group.create_task(synchronizer(main_event), name="Sync-0")
         group.create_task(synchronizer(main_event), name="Sync-1")

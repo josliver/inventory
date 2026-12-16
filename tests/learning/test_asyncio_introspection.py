@@ -61,5 +61,4 @@ async def test_formatted_call_graph_names_the_task() -> None:
 
 async def wait_until_released(ready: asyncio.Event, release: asyncio.Event) -> None:
     ready.set()
-    print("Waiting for release...")
     await release.wait()
