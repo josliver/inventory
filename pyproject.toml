@@ -33,7 +33,7 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.mypy]
 strict = true
-files = ["src", "benchmarks", "tests"]
+files = ["src", "benchmarks", "tests", "examples"]
 
 [tool.coverage.run]
 branch = true
